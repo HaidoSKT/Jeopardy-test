@@ -148,6 +148,10 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
+  function isCompactMotion() {
+    return !!(window.matchMedia && window.matchMedia("(max-width: 859px), (hover: none) and (pointer: coarse)").matches);
+  }
+
   function restartAnim(el, cls) {
     if (!el || prefersReducedMotion()) return;
     if (cls) el.classList.remove(cls);
@@ -174,7 +178,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
     return null;
   }
 
-  function show(id, moveFocus) {
+  function show(id, moveFocus, skipAnim) {
     var activeNode = null;
     SCREENS.forEach(function (s) {
       var node = $(s);
@@ -183,7 +187,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
       node.hidden = !isActive;
       if (isActive) activeNode = node;
     });
-    if (activeNode && moveFocus !== false && !prefersReducedMotion()) {
+    if (activeNode && moveFocus !== false && !skipAnim && !prefersReducedMotion()) {
       restartAnim(activeNode);
     }
     syncHeader(id);
@@ -862,6 +866,17 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
   var running = false;
   var started = false;
   var tid = null;
+  var lastTmText = "";
+  var lastTmState = "";
+  var lastTmTone = "";
+  var lastPauseKey = "";
+
+  function resetTimerCache() {
+    lastTmText = "";
+    lastTmState = "";
+    lastTmTone = "";
+    lastPauseKey = "";
+  }
 
   var elPts = $("clue-points");
   var elCat = $("clue-cat");
@@ -890,36 +905,54 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
 
   function renderTimer() {
     if (cur && cur.isReview) {
-      elTm.textContent = "--:--";
-      elFill.style.width = "0%";
-      elTm.classList.remove("warn", "danger");
-      elFill.classList.remove("warn", "danger");
-      elTmState.classList.remove("is-warn", "is-danger");
-      elTm.classList.add("is-reviewed");
-      elTmState.classList.add("is-reviewed");
-      elTmState.textContent = "Reviewed";
+      if (lastTmTone !== "reviewed") {
+        elTm.textContent = "--:--";
+        elFill.style.transform = "scaleX(0)";
+        elTm.classList.remove("warn", "danger");
+        elFill.classList.remove("warn", "danger");
+        elTmState.classList.remove("is-warn", "is-danger");
+        elTm.classList.add("is-reviewed");
+        elTmState.classList.add("is-reviewed");
+        elTmState.textContent = "Reviewed";
+        lastTmText = "--:--";
+        lastTmState = "Reviewed";
+        lastTmTone = "reviewed";
+      }
       return;
     }
 
-    elTm.classList.remove("is-reviewed");
-    elTmState.classList.remove("is-reviewed");
+    if (lastTmTone === "reviewed") {
+      elTm.classList.remove("is-reviewed");
+      elTmState.classList.remove("is-reviewed");
+      lastTmTone = "";
+    }
 
     var rem = curRem();
     var secs = Math.ceil(rem / 1000);
-    var pct = totalMs > 0 ? Math.max(0, Math.min(100, (rem / totalMs) * 100)) : 0;
+    var pct = totalMs > 0 ? Math.max(0, Math.min(1, rem / totalMs)) : 0;
+    var timeStr = fmtTime(rem);
 
-    elTm.textContent = fmtTime(rem);
-    elFill.style.width = pct.toFixed(2) + "%";
+    if (timeStr !== lastTmText) {
+      elTm.textContent = timeStr;
+      lastTmText = timeStr;
+    }
+    elFill.style.transform = "scaleX(" + pct.toFixed(4) + ")";
 
     var resolved = !!(cur && cur.resolved);
     var warn = !resolved && secs <= 30 && secs > 15;
     var danger = !resolved && secs <= 15 && secs > 0;
     var timeUp = !resolved && secs <= 0;
+    var toneKey = warn ? "warn" : ((danger || timeUp) ? "danger" : "ok");
 
-    elTm.classList.toggle("warn", warn);
-    elTm.classList.toggle("danger", danger || timeUp);
-    elFill.classList.toggle("warn", warn);
-    elFill.classList.toggle("danger", danger || timeUp);
+    if (toneKey !== lastTmTone) {
+      elTm.classList.toggle("warn", warn);
+      elTm.classList.toggle("danger", danger || timeUp);
+      elFill.classList.toggle("warn", warn);
+      elFill.classList.toggle("danger", danger || timeUp);
+      elTmState.classList.toggle("is-warn", warn);
+      elTmState.classList.toggle("is-danger", danger || timeUp);
+      lastTmTone = toneKey;
+    }
 
     var stateText = "";
     if (resolved) stateText = "Answered";
@@ -930,16 +963,22 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
     else if (running) stateText = "Running";
     else stateText = "Starting";
 
-    elTmState.textContent = stateText;
-    elTmState.classList.toggle("is-warn", warn);
-    elTmState.classList.toggle("is-danger", danger || timeUp);
+    if (stateText !== lastTmState) {
+      elTmState.textContent = stateText;
+      lastTmState = stateText;
+    }
 
-    btnPause.classList.toggle("alt-on", !running);
-    btnPause.setAttribute("aria-pressed", (!running && started) ? "true" : "false");
-    var pauseLabel = running ? "Pause" : "Resume";
-    elPauseLabel.textContent = pauseLabel;
-    btnPause.setAttribute("aria-label", pauseLabel + " timer");
-    btnPause.title = pauseLabel + " timer";
+    var pressed = !running && started;
+    var pauseKey = (running ? "1" : "0") + (pressed ? "1" : "0");
+    if (pauseKey !== lastPauseKey) {
+      btnPause.classList.toggle("alt-on", !running);
+      btnPause.setAttribute("aria-pressed", pressed ? "true" : "false");
+      var pauseLabel = running ? "Pause" : "Resume";
+      elPauseLabel.textContent = pauseLabel;
+      btnPause.setAttribute("aria-label", pauseLabel + " timer");
+      btnPause.title = pauseLabel + " timer";
+      lastPauseKey = pauseKey;
+    }
   }
 
   function resumeTimer() {
@@ -947,7 +986,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
     clearTick();
     endAt = Date.now() + remaining;
     running = true;
-    tid = setInterval(tick, 100);
+    tid = setInterval(tick, 250);
     renderTimer();
   }
 
@@ -993,6 +1032,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
   function exitClueToBoard() {
     seq++;
     clearTick();
+    resetTimerCache();
     running = false;
     started = false;
     cur = null;
@@ -1179,6 +1219,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
 
     ++seq;
     clearTick();
+    resetTimerCache();
     running = false;
     started = false;
     remaining = 0;
@@ -1216,7 +1257,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
       btnClueBack.textContent = allSold() ? "View results" : "Back to board";
       btnClueBack.hidden = false;
       renderTimer();
-      show("screen-clue", false);
+      show("screen-clue", false, true);
       btnClueBack.focus();
       return;
     }
@@ -1292,7 +1333,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
       msg = "Reviewed - Answer revealed: Option " + correctLetter + " (0 pts)";
     }
 
-    show("screen-clue", false);
+    show("screen-clue", false, true);
     finishClueUI(lastOutcome.status, msg, true);
   }
 
@@ -1317,6 +1358,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
 
     var my = ++seq;
     clearTick();
+    resetTimerCache();
     running = false;
     started = false;
     var seconds = (typeof q.timerSeconds === "number" && q.timerSeconds > 0)
@@ -1349,7 +1391,7 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
       btnClueBack.hidden = false;
       btnPause.hidden = true;
       renderTimer();
-      show("screen-clue");
+      show("screen-clue", true, true);
       return;
     }
 
@@ -1381,13 +1423,15 @@ Which stages of Lewin's model do (i), (ii) and (iii) match, in order?`, choices:
       ul.appendChild(li);
     });
 
-    // Restart the brief entrance animation on the clue body.
-    restartAnim($("clue-main"));
-
+    // Restart the entrance animation and snap the timer rail to full width with one reflow.
+    elFill.style.transition = "none";
+    elFill.style.transform = "scaleX(1)";
     renderTimer();
-    show("screen-clue");
+    show("screen-clue", true, true);
+    restartAnim($("clue-main"));
+    elFill.style.transition = "";
 
-    var delay = prefersReducedMotion() ? 0 : 380;
+    var delay = prefersReducedMotion() ? 0 : (isCompactMotion() ? 200 : 380);
     setTimeout(function () {
       if (my !== seq || !cur || cur.resolved) return;
       started = true;

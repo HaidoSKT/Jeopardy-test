@@ -2,8 +2,8 @@
 
 @font-face {
   font-family: 'SF Pro';
-  src: url('fonts/SF-Pro.ttf') format('truetype');
-  font-weight: 100 900;
+  src: url('fonts/SF-Pro.woff') format('woff');
+  font-weight: 300 700;
   font-style: normal;
   font-display: swap;
 }
@@ -145,6 +145,8 @@ label:has(> input[type="checkbox"], > input[type="radio"]),
 input[type="checkbox"], input[type="radio"], input[type="file"],
 input[type="submit"], input[type="button"], input[type="reset"], input[type="range"], input[type="color"] {
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 :disabled, [aria-disabled="true"] { cursor: not-allowed; }
 
@@ -176,6 +178,8 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  contain: layout paint;
+  transform: translateZ(0);
   background:
     radial-gradient(ellipse 68% 58% at 14% 12%, var(--ambient-1) 0%, transparent 62%),
     radial-gradient(ellipse 62% 52% at 88% 18%, var(--ambient-2) 0%, transparent 60%),
@@ -363,17 +367,11 @@ button {
 @keyframes glass-screen-in {
   0% {
     opacity: 0;
-    transform: translateY(18px) scale(0.975);
-    filter: blur(10px);
-  }
-  55% {
-    opacity: 1;
-    filter: blur(2px);
+    transform: translateY(14px) scale(0.985);
   }
   100% {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -487,6 +485,28 @@ button {
     opacity: 1;
     transform: none;
     filter: none;
+  }
+}
+
+@keyframes mobile-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mobile-dialog-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -1217,7 +1237,10 @@ button {
   width: 100%;
   background: var(--timer-fill);
   border-radius: var(--radius-pill);
-  transition: width 0.12s linear, background-color 0.2s ease;
+  transform: scaleX(1);
+  transform-origin: left center;
+  will-change: transform;
+  transition: transform 0.25s linear, background-color 0.2s ease;
 }
 .timer-fill.warn { background: var(--warn); }
 .timer-fill.danger { background: var(--wrong); }
@@ -2056,6 +2079,96 @@ button {
   }
   .title-hero .actions .btn {
     flex: 1 1 auto;
+  }
+}
+
+/* Mobile and touch GPU optimization: keep frosted app bar and modal scrim lightweight, eliminate scroll blur readbacks and animated filter: blur() */
+@media (max-width: 859px), (hover: none) and (pointer: coarse) {
+  :root,
+  :root[data-theme="light"] {
+    --bg-bar: rgba(246, 248, 252, 0.92);
+    --surface: rgba(255, 255, 255, 0.90);
+    --surface-hover: rgba(235, 240, 250, 0.94);
+    --surface-done: rgba(230, 235, 243, 0.92);
+    --surface-stem: rgba(255, 255, 255, 0.92);
+    --surface-dialog: rgba(255, 255, 255, 0.94);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+    --glass-shadow: 0 4px 14px rgba(18, 34, 64, 0.08);
+    --glass-shadow-bar: 0 6px 18px rgba(18, 34, 64, 0.10);
+    --dialog-shadow: 0 16px 40px rgba(10, 18, 36, 0.22);
+  }
+
+  :root[data-theme="dark"] {
+    --bg-bar: rgba(20, 24, 36, 0.90);
+    --surface: rgba(27, 31, 43, 0.88);
+    --surface-hover: rgba(34, 40, 56, 0.92);
+    --surface-done: rgba(16, 19, 28, 0.92);
+    --surface-stem: rgba(23, 27, 38, 0.90);
+    --surface-dialog: rgba(22, 26, 38, 0.94);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
+    --glass-shadow-bar: 0 6px 18px rgba(0, 0, 0, 0.38);
+    --dialog-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+  }
+
+  .app-bar {
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+  }
+
+  #dialog.dialog-backdrop {
+    -webkit-backdrop-filter: blur(10px) saturate(125%);
+    backdrop-filter: blur(10px) saturate(125%);
+  }
+
+  .topics-ledger,
+  .intro-stage,
+  .cat-column,
+  .cat-header,
+  .cell,
+  .clue-question,
+  .choice-btn,
+  .done-card,
+  #dialog .dialog-box,
+  .resume-note,
+  .clue-result,
+  .clue-error,
+  .btn-secondary {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .screen {
+    animation: mobile-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .clue-main {
+    animation: mobile-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .intro-swap {
+    animation: mobile-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  #dialog .dialog-box {
+    animation: mobile-dialog-in 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .cell,
+  .clue-choices li {
+    animation: none;
+  }
+
+  .cell::before,
+  .choice-btn::before,
+  .choice-btn.is-correct::after,
+  .choice-btn.is-wrong::after {
+    display: none;
+  }
+
+  .cat-column,
+  .choice-btn {
+    contain: layout style;
   }
 }
 
