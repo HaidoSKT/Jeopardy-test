@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round 2 - Jeopardy Quiz Board</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header class="app-bar" id="app-bar">
+  <div class="bar-left">
+    <button type="button" id="btn-home" class="bar-brand" hidden>Round 2</button>
+    <button type="button" id="btn-leave" class="bar-btn" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>Board</span>
+    </button>
+    <span id="bar-context" class="bar-context">Jeopardy Board</span>
+  </div>
+
+  <div class="bar-actions">
+    <button type="button" id="btn-pause" class="bar-btn" hidden aria-label="Pause timer" aria-pressed="false" title="Pause timer">
+      <svg class="icon-main" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5v14M15 5v14"/></svg>
+      <svg class="icon-alt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7V5z"/></svg>
+      <span id="pause-label">Pause</span>
+    </button>
+    <button type="button" id="btn-mute" class="bar-icon" aria-label="Mute sound effects" aria-pressed="false" title="Mute sound">
+      <svg class="icon-main" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <svg class="icon-alt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+    </button>
+    <button type="button" id="btn-theme" class="bar-icon" aria-label="Switch to dark theme" aria-pressed="false" title="Switch to dark theme">
+      <svg class="icon-main" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-alt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+    <button type="button" id="btn-full" class="bar-icon" aria-label="Enter full screen" aria-pressed="false" title="Full screen">
+      <svg class="icon-main" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      <svg class="icon-alt" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main-content" tabindex="-1">
+  <noscript>
+    <section class="screen state-screen">
+      <h2>JavaScript is required</h2>
+      <p>Enable JavaScript in your browser to run the quiz board.</p>
+    </section>
+  </noscript>
+
+  <section id="screen-title" class="screen title-screen">
+    <div class="title-layout">
+      <div class="title-hero">
+        <h1 id="title-text" tabindex="-1">Round 2</h1>
+        <p id="title-meta" class="title-meta"></p>
+        <p id="title-resume-note" class="resume-note" hidden></p>
+        <div class="actions">
+          <button type="button" id="btn-start" class="btn btn-primary btn-lg">Start round</button>
+          <button type="button" id="btn-title-skip" class="btn btn-secondary btn-lg">Open board</button>
+          <button type="button" id="btn-continue" class="btn btn-primary btn-lg" hidden>Continue round</button>
+          <button type="button" id="btn-title-new" class="btn btn-secondary btn-lg" hidden>Reset board</button>
+        </div>
+      </div>
+
+      <aside class="topics-ledger" aria-labelledby="ledger-heading">
+        <h2 id="ledger-heading" class="ledger-heading">Round topics</h2>
+        <ol id="title-topics" class="topics-list"></ol>
+      </aside>
+    </div>
+  </section>
+
+  <section id="screen-intro" class="screen intro-screen" hidden>
+    <div class="intro-stage">
+      <p id="intro-step" class="intro-step"></p>
+      <h2 id="intro-cat" class="intro-cat" tabindex="-1"></h2>
+      <p id="intro-tiers" class="intro-tiers"></p>
+      <div id="intro-dots" class="intro-progress" aria-hidden="true"></div>
+      <div class="actions intro-actions">
+        <button type="button" id="btn-intro-prev" class="btn btn-secondary">Previous</button>
+        <button type="button" id="btn-next" class="btn btn-primary">Next topic</button>
+        <button type="button" id="btn-skip" class="btn btn-ghost">Skip to board</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-board" class="screen board-screen" hidden>
+    <h2 id="board-heading" class="sr-only" tabindex="-1">Game board</h2>
+    <div class="board-header">
+      <div class="score-strip" aria-live="polite">
+        <div class="metric">
+          <span class="metric-label">Score</span>
+          <span id="score-val" class="metric-value">0 pts</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Clues</span>
+          <span id="played-val" class="metric-value">0 / 0</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Correct</span>
+          <span id="correct-val" class="metric-value">0</span>
+        </div>
+      </div>
+      <div class="board-controls">
+        <button type="button" id="btn-view-done" class="btn btn-primary" hidden>View results</button>
+        <button type="button" id="btn-board-new" class="btn btn-secondary">New game</button>
+      </div>
+    </div>
+    <div id="board" class="board" role="region" aria-label="Jeopardy board"></div>
+  </section>
+
+  <section id="screen-clue" class="screen clue-screen" hidden>
+    <div class="clue-shell">
+      <div class="clue-head">
+        <div class="clue-meta">
+          <span id="clue-cat" class="clue-cat"></span>
+          <h2 id="clue-points" class="clue-points" tabindex="-1"></h2>
+        </div>
+        <div class="clue-clock-wrap">
+          <span id="clue-timer-state" class="timer-state"></span>
+          <div id="clue-timer" class="clue-timer" aria-live="off">00:00</div>
+        </div>
+      </div>
+
+      <div class="timer-rail" aria-hidden="true">
+        <div id="timer-fill" class="timer-fill"></div>
+      </div>
+
+      <div id="clue-main" class="clue-main">
+        <div id="clue-question" class="clue-question"></div>
+        <div id="clue-error" class="clue-error" role="alert" hidden></div>
+        <ol id="clue-choices" class="clue-choices"></ol>
+      </div>
+
+      <div class="clue-footer">
+        <div id="clue-result" class="clue-result" role="status" aria-live="polite" hidden></div>
+        <div class="clue-footer-actions">
+          <button type="button" id="btn-reveal" class="btn btn-secondary">Reveal answer</button>
+          <button type="button" id="btn-clue-back" class="btn btn-primary" hidden>Back to board</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-done" class="screen done-screen" hidden>
+    <div class="done-card">
+      <h2 id="done-heading" tabindex="-1">Round complete</h2>
+      <p id="done-title" class="done-subtitle"></p>
+      <div id="done-stats" class="done-stats"></div>
+      <div id="done-breakdown" class="done-breakdown"></div>
+      <div class="actions">
+        <button type="button" id="btn-back" class="btn btn-secondary btn-lg">Review board</button>
+        <button type="button" id="btn-done-new" class="btn btn-primary btn-lg">Start new game</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-error" class="screen state-screen" hidden>
+    <h2 id="error-heading" tabindex="-1">Board data unavailable</h2>
+    <p id="error-msg"></p>
+    <div class="actions">
+      <button type="button" id="btn-reload" class="btn btn-primary">Reload page</button>
+    </div>
+  </section>
+</main>
+
+<div id="dialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-msg" hidden>
+  <div class="dialog-box">
+    <h3 id="dialog-title">Confirm action</h3>
+    <p id="dialog-msg"></p>
+    <div class="actions dialog-actions">
+      <button type="button" id="dialog-no" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="dialog-yes" class="btn btn-primary">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="sr-announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<script src="script.js"></script>
+</body>
+</html>
